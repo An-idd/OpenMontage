@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenMontage — Pipeline Dashboard</title>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 <style>
   :root { color-scheme: dark; --bg:#0f1115; --panel:#181b22; --line:#262b36; --txt:#e6e9ef;
           --mut:#8b93a3; --ok:#3fb950; --run:#3b82f6; --wait:#d29922; --fail:#f85149; --pend:#3a4150; }
@@ -57,7 +57,7 @@
   <section class="panel">
     <h3>Stages</h3>
     <div class="stepper">
-      <template x-for="s in state.stages" :key="s.name">
+      <template x-for="s in (state ? state.stages : [])" :key="s.name">
         <div class="step" :class="sel===s.name && 'sel'" @click="sel=s.name">
           <span class="dot" :class="'d-'+s.status"></span><span x-text="s.name"></span>
         </div>
@@ -101,7 +101,7 @@
 
     <h3 style="margin-top:16px">Assets</h3>
     <div class="assets">
-      <template x-for="a in state.assets" :key="a.url">
+      <template x-for="a in (state ? state.assets : [])" :key="a.url">
         <div>
           <template x-if="a.kind==='image'"><img :src="a.url" :alt="a.path" loading="lazy"></template>
           <template x-if="a.kind==='video'"><video :src="a.url" controls muted></video></template>
@@ -109,7 +109,7 @@
           <template x-if="a.kind==='file'"><a :href="a.url" x-text="a.path" class="mut"></a></template>
         </div>
       </template>
-      <template x-if="!state.assets.length"><p class="mut">No assets yet.</p></template>
+      <template x-if="state && !state.assets.length"><p class="mut">No assets yet.</p></template>
     </div>
   </section>
 </main>
@@ -126,6 +126,7 @@ function dash(){
     async loadList(){ try{ this.projects = await (await fetch('/api/projects')).json(); }catch(e){} },
     async loadProject(){
       if(!this.selected) return;
+      this.msg='';
       clearInterval(this.timer);
       await this.refresh();
       this.timer = setInterval(()=>this.refresh(), 1500);
