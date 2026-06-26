@@ -47,3 +47,19 @@ def test_approve_409_when_not_awaiting(tmp_path, monkeypatch):
     r = client.post("/api/projects/demo/approve",
                     json={"stage": "script", "decision": "approve"})
     assert r.status_code == 409
+
+
+def test_approve_422_when_decision_invalid(tmp_path, monkeypatch):
+    _cp(tmp_path, "demo", "script", "awaiting_human",
+        human_approval_required=True, artifacts={"script": {"title": "T"}})
+    client = _client(tmp_path, monkeypatch)
+    r = client.post("/api/projects/demo/approve",
+                    json={"stage": "script", "decision": "bad"})
+    assert r.status_code == 422
+
+
+def test_approve_404_when_project_missing(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    r = client.post("/api/projects/nope/approve",
+                    json={"stage": "script", "decision": "approve"})
+    assert r.status_code == 404
