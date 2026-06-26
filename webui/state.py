@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 from lib.checkpoint import CANONICAL_STAGE_ARTIFACTS, get_pipeline_stages
 
@@ -55,11 +54,19 @@ def list_projects(pipelines_root: Path) -> list[dict]:
         if not cps:
             continue
         latest = _read_json(cps[-1]) or {}
+        status_by_stage = {
+            _stage_of(f): (_read_json(f) or {}).get("status", "unknown") for f in cps
+        }
+        ordered = get_pipeline_stages(latest.get("pipeline_type"))
+        all_names = ordered + sorted(set(status_by_stage) - set(ordered))
+        current = next(
+            (n for n in all_names
+             if status_by_stage.get(n, "pending") not in _COMPLETED), None)
         out.append({
             "project_id": d.name,
             "pipeline_type": latest.get("pipeline_type"),
             "overall_status": latest.get("status"),
-            "current_stage": latest.get("stage"),
+            "current_stage": current,
             "updated_at": cps[-1].stat().st_mtime,
         })
     return out
@@ -136,8 +143,7 @@ def load_project(pipelines_root: Path, projects_root: Path,
                     "url": f"/media/{project_id}/{rel}",
                 })
 
-    blocker = (latest or {}).get("error") if (
-        overall == "failed" or (latest or {}).get("error")) else None
+    blocker = (latest or {}).get("error")
 
     return {
         "project_id": project_id,
