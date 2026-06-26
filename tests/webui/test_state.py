@@ -73,3 +73,16 @@ def test_write_approval_writes_signal_file(tmp_path):
     assert p.name == "approval_script.json"
     assert json.loads(p.read_text()) == {
         "decision": "approve", "notes": "lgtm", "ts": "2026-06-26T00:00:00Z"}
+
+
+def test_off_manifest_stage_is_appended_not_dropped(tmp_path):
+    pipelines, projects = tmp_path / "pipelines", tmp_path / "projects"
+    _cp(pipelines, "demo", "research", "completed",
+        artifacts={"research_brief": {"topic": "x"}})
+    # a stage absent from the pipeline's stage list must still surface, not vanish
+    _cp(pipelines, "demo", "weird_stage", "in_progress", artifacts={})
+    st = state.load_project(pipelines, projects, "demo")
+    names = [s["name"] for s in st["stages"]]
+    assert "weird_stage" in names
+    weird = next(s for s in st["stages"] if s["name"] == "weird_stage")
+    assert weird["status"] == "in_progress"

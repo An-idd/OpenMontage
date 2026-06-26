@@ -64,4 +64,6 @@ def index():
 
 # Serve generated assets: /media/<project_id>/assets/... -> projects/<project_id>/assets/...
 # check_dir=False so the server starts even before any project exists.
+# Note: this exposes the whole projects/<id>/ tree (assets, renders, artifacts) as
+# web-readable. Acceptable for a 127.0.0.1 single-user tool; StaticFiles blocks ../ traversal.
 app.mount("/media", StaticFiles(directory=str(PROJECTS), check_dir=False), name="media")
