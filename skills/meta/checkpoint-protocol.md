@@ -102,6 +102,16 @@ When `human_approval_default: true`:
    - **Revision requested** → go back to the stage director skill with the human's feedback, produce revised artifacts, re-review, re-checkpoint
    - **Abort** → stop the pipeline
 
+   When the dashboard web UI is running, the human may respond from there
+   instead of in chat. At an `awaiting_human` checkpoint, watch for an approval
+   signal file at `pipelines/<project_id>/approval_<stage>.json` (use the Monitor
+   tool to block until it appears, or check for it each time you resume). Its
+   shape is `{"decision": "approve"|"reject", "notes": "...", "ts": "..."}`.
+   Treat `decision == "approve"` exactly like a chat **Approved**, and
+   `decision == "reject"` like a **Revision requested** with `notes` as the
+   feedback. The web signal and chat approval are interchangeable — accept
+   whichever arrives first; delete or ignore the signal file once consumed.
+
 3. **Approval stages** (which stages typically need human approval):
    - `idea` — Always. The creative direction defines everything downstream.
    - `script` — Always. The words are the foundation.
